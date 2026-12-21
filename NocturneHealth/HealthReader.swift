@@ -87,6 +87,10 @@ final class HealthReader {
         return collection.statistics().compactMap { stats in
             let quantity = options.contains(.cumulativeSum) ? stats.sumQuantity() : stats.averageQuantity()
             guard let quantity else { return nil }
+            // A sample that straddles `from` or `to` also yields the bucket just
+            // outside the range, holding only that sample's share. Sending it
+            // would replace the full total Nocturne already has.
+            guard stats.startDate >= from, stats.startDate < to else { return nil }
             return HealthBucket(start: stats.startDate, value: quantity.doubleValue(for: unit))
         }
     }
